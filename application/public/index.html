@@ -7,13 +7,22 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <!-- LOGIN VIEW -->
     <div id="login-view" class="auth-shell">
       <main class="auth-card" aria-labelledby="login-title">
-        <div class="brand-header">
-          <span class="brand-pill">KubeSOC-CI</span>
-          <h1 id="login-title">IT Service Desk</h1>
-          <p class="muted">Connectez-vous pour déclarer ou suivre vos incidents.</p>
+        <div class="auth-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+              <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-kicker">KubeSOC-CI</div>
+            <h1 id="login-title">IT Service Desk</h1>
+          </div>
         </div>
+        <p class="auth-subtitle">Connexion au portail de gestion des incidents.</p>
 
         <form id="login-form" class="form-stack" novalidate>
           <div class="field">
@@ -23,7 +32,7 @@
               name="email"
               type="email"
               autocomplete="username"
-              placeholder="prenom@kubesoc.local"
+              placeholder="nom@kubesoc.local"
               required
             />
           </div>
@@ -35,7 +44,7 @@
               name="password"
               type="password"
               autocomplete="current-password"
-              placeholder="••••••••"
+              placeholder="Mot de passe"
               required
             />
           </div>
@@ -49,124 +58,978 @@
       </main>
     </div>
 
-    <div id="app-view" class="app-shell hidden">
-      <header class="topbar">
-        <div class="container topbar-inner">
-          <div class="topbar-brand">
-            <span class="brand-dot" aria-hidden="true"></span>
+    <!-- PORTAL APP VIEW -->
+    <div id="app-view" class="portal-shell hidden">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+      <aside id="sidebar" class="sidebar" aria-label="Navigation principale">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <div class="brand-mark brand-mark-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+                <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path>
+              </svg>
+            </div>
             <div>
-              <span class="topbar-title">IT Service Desk</span>
-              <span class="topbar-subtitle">KubeSOC-CI</span>
+              <div class="sidebar-title">IT Service Desk</div>
+              <div class="sidebar-subtitle">KubeSOC-CI</div>
             </div>
           </div>
-
-          <div class="topbar-user">
-            <div class="user-meta">
-              <span id="user-name" class="user-name"></span>
-              <span id="user-role" class="role-badge"></span>
-            </div>
-            <button id="logout-btn" type="button" class="btn btn-ghost">Déconnexion</button>
-          </div>
+          <button
+            id="sidebar-close-btn"
+            type="button"
+            class="icon-btn sidebar-close"
+            aria-label="Fermer le menu"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
-      </header>
 
-      <main class="container main-content">
-        <section class="stats-grid" aria-label="Résumé des tickets">
-          <article class="stat-card">
-            <span class="stat-label">Total</span>
-            <strong id="stat-total" class="stat-value">0</strong>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label">Ouverts</span>
-            <strong id="stat-open" class="stat-value">0</strong>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label">En cours</span>
-            <strong id="stat-progress" class="stat-value">0</strong>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label">Résolus / Fermés</span>
-            <strong id="stat-done" class="stat-value">0</strong>
-          </article>
-        </section>
+        <nav class="sidebar-nav">
+          <div class="nav-group">
+            <div class="nav-group-label">Workspace</div>
+            <button type="button" class="nav-item active" data-view="dashboard">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                </svg>
+              </span>
+              <span>Dashboard</span>
+            </button>
 
-        <div class="workspace-grid">
-          <section class="panel create-panel" aria-labelledby="create-ticket-title">
-            <h2 id="create-ticket-title" class="panel-title">Nouveau ticket d’incident</h2>
-            <p class="muted panel-subtitle">
-              Décrivez l’incident rencontré sur la plateforme.
-            </p>
+            <button type="button" class="nav-item admin-only" data-view="tickets">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path d="M4 6h16M4 12h16M4 18h10"></path>
+                </svg>
+              </span>
+              <span>Tickets</span>
+              <span id="nav-tickets-badge" class="nav-badge hidden">0</span>
+            </button>
 
-            <form id="ticket-form" class="form-stack" novalidate>
-              <div class="field">
-                <label for="ticket-title">Titre</label>
-                <input
-                  id="ticket-title"
-                  name="title"
-                  type="text"
-                  minlength="3"
-                  maxlength="200"
-                  placeholder="Ex. Échec du pipeline Jenkins"
-                  required
-                />
-              </div>
+            <button type="button" class="nav-item" data-view="my-tickets">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <circle cx="12" cy="8" r="4"></circle>
+                  <path d="M4 20c1.6-3.5 4.5-5 8-5s6.4 1.5 8 5"></path>
+                </svg>
+              </span>
+              <span id="nav-my-tickets-label">My Tickets</span>
+            </button>
+          </div>
 
-              <div class="field">
-                <label for="ticket-description">Description</label>
-                <textarea
-                  id="ticket-description"
-                  name="description"
-                  rows="4"
-                  minlength="5"
-                  maxlength="4000"
-                  placeholder="Précisez le contexte, le service impacté et les symptômes observés..."
-                  required
-                ></textarea>
-              </div>
+          <div class="nav-group admin-only">
+            <div class="nav-group-label">Administration</div>
+            <button type="button" class="nav-item" data-view="users">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </span>
+              <span>Utilisateurs</span>
+            </button>
 
-              <p id="ticket-form-feedback" class="alert hidden" role="status"></p>
+            <button type="button" class="nav-item" data-view="system-status">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"></polyline>
+                </svg>
+              </span>
+              <span>System Status</span>
+            </button>
 
-              <button id="ticket-submit" type="submit" class="btn btn-primary btn-full">
-                Créer le ticket
+            <button type="button" class="nav-item" data-view="activity-logs">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+              </span>
+              <span>Activity Logs</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button
+            id="open-profile-btn"
+            type="button"
+            class="user-profile-btn"
+            title="Gérer mon profil"
+          >
+            <div id="user-avatar" class="avatar" aria-hidden="true">U</div>
+            <div class="user-profile-text">
+              <div id="user-name" class="user-name"></div>
+              <span id="user-role" class="role-label"></span>
+            </div>
+          </button>
+          <button id="logout-btn" type="button" class="btn btn-subtle btn-full">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Déconnexion</span>
+          </button>
+        </div>
+      </aside>
+
+      <div class="portal-main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              id="sidebar-open-btn"
+              type="button"
+              class="icon-btn mobile-menu-btn"
+              aria-label="Ouvrir le menu"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 7h16M4 12h16M4 17h16"></path>
+              </svg>
+            </button>
+            <div class="topbar-heading">
+              <h1 id="page-title" class="page-title">Dashboard</h1>
+              <span id="page-subtitle" class="page-subtitle"></span>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <div class="notif-anchor">
+              <button
+                id="notif-toggle-btn"
+                type="button"
+                class="icon-btn notif-btn"
+                aria-label="Notifications"
+                aria-expanded="false"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span id="notif-badge" class="notif-badge hidden">0</span>
               </button>
-            </form>
-          </section>
 
-          <section class="panel tickets-panel" aria-labelledby="tickets-heading">
-            <div class="panel-header">
-              <div>
-                <h2 id="tickets-heading" class="panel-title">Tickets d’incidents</h2>
-                <p id="tickets-scope" class="muted panel-subtitle"></p>
-              </div>
-
-              <div class="filters-bar">
-                <select id="filter-status" class="select-input" aria-label="Filtrer par statut">
-                  <option value="">Tous les statuts</option>
-                  <option value="open">Ouvert</option>
-                  <option value="in_progress">En cours</option>
-                  <option value="resolved">Résolu</option>
-                  <option value="closed">Fermé</option>
-                </select>
-
-                <select id="filter-priority" class="select-input" aria-label="Filtrer par priorité">
-                  <option value="">Toutes priorités</option>
-                  <option value="critical">Critique</option>
-                  <option value="high">Haute</option>
-                  <option value="medium">Moyenne</option>
-                  <option value="low">Basse</option>
-                </select>
-
-                <button id="refresh-btn" type="button" class="btn btn-ghost">Actualiser</button>
+              <div id="notif-popover" class="notif-popover hidden" role="region" aria-label="Notifications">
+                <div class="notif-popover-header">
+                  <span class="panel-title">Notifications</span>
+                  <button id="notif-read-all-btn" type="button" class="ticket-link-btn">
+                    Tout marquer lu
+                  </button>
+                </div>
+                <div id="notif-list" class="notif-list"></div>
               </div>
             </div>
 
-            <p id="tickets-feedback" class="alert hidden" role="status"></p>
+            <button id="open-create-modal-btn" type="button" class="btn btn-primary">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              <span>Nouveau ticket</span>
+            </button>
+          </div>
+        </header>
 
-            <div id="tickets-list" class="tickets-list" aria-live="polite"></div>
+        <main class="page-content">
+          <!-- VIEW: DASHBOARD -->
+          <section id="view-dashboard" class="view-section">
+            <div id="dashboard-error" class="alert alert-error hidden" role="alert"></div>
+
+            <div id="kpi-grid" class="kpi-strip" aria-label="Indicateurs clés"></div>
+
+            <article id="dashboard-pending-panel" class="panel panel-flush hidden">
+              <div class="panel-header panel-header-padded">
+                <h2 class="panel-title">Résolutions en attente de validation</h2>
+                <span id="dashboard-pending-count" class="count-chip">0</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Incident</th>
+                      <th>Soumis par</th>
+                      <th>Note de résolution</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-pending-body"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <div class="charts-grid">
+              <article class="panel chart-card">
+                <div class="chart-head">
+                  <h2 class="panel-title">Par statut</h2>
+                </div>
+                <div id="chart-status" class="chart-body"></div>
+              </article>
+
+              <article class="panel chart-card">
+                <div class="chart-head">
+                  <h2 class="panel-title">Par priorité</h2>
+                </div>
+                <div id="chart-priority" class="chart-body"></div>
+              </article>
+
+              <article class="panel chart-card">
+                <div class="chart-head">
+                  <h2 class="panel-title">Par catégorie</h2>
+                </div>
+                <div id="chart-category" class="chart-body"></div>
+              </article>
+            </div>
+
+            <article class="panel panel-flush">
+              <div class="panel-header panel-header-padded">
+                <h2 class="panel-title">Tickets récents</h2>
+                <button id="dashboard-refresh-btn" type="button" class="btn btn-ghost btn-sm">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <polyline points="21 3 21 9 15 9"></polyline>
+                  </svg>
+                  <span>Actualiser</span>
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Incident</th>
+                      <th>Catégorie</th>
+                      <th>Priorité</th>
+                      <th>Statut</th>
+                      <th>Assigné à</th>
+                      <th>Créé le</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-recent-body"></tbody>
+                </table>
+              </div>
+            </article>
           </section>
-        </div>
-      </main>
+
+          <!-- VIEW: TICKETS & MY TICKETS -->
+          <section id="view-tickets" class="view-section hidden">
+            <article class="panel panel-flush">
+              <div class="toolbar">
+                <div class="search-box">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="M20 20l-3.5-3.5"></path>
+                  </svg>
+                  <input
+                    id="tickets-search"
+                    type="search"
+                    placeholder="Rechercher #ID, titre, lieu, équipement..."
+                    aria-label="Rechercher des tickets"
+                  />
+                </div>
+
+                <div class="filters-row">
+                  <select id="filter-status" class="select-input" aria-label="Filtrer par statut">
+                    <option value="">Statut : Tous</option>
+                    <option value="open">Ouvert</option>
+                    <option value="assigned">Assigné</option>
+                    <option value="in_progress">En cours</option>
+                    <option value="pending">En attente</option>
+                    <option value="resolved">Résolu</option>
+                    <option value="closed">Fermé</option>
+                  </select>
+
+                  <select id="filter-priority" class="select-input" aria-label="Filtrer par priorité">
+                    <option value="">Priorité : Toutes</option>
+                    <option value="critical">Critique</option>
+                    <option value="high">Haute</option>
+                    <option value="medium">Moyenne</option>
+                    <option value="low">Basse</option>
+                  </select>
+
+                  <select id="filter-category" class="select-input" aria-label="Filtrer par catégorie">
+                    <option value="">Catégorie : Toutes</option>
+                    <option value="network">Réseau</option>
+                    <option value="software">Logiciel</option>
+                    <option value="hardware">Matériel</option>
+                    <option value="access">Accès</option>
+                    <option value="other">Autre</option>
+                  </select>
+
+                  <select
+                    id="filter-assignee"
+                    class="select-input admin-only"
+                    aria-label="Filtrer par assignation"
+                  >
+                    <option value="">Assigné : Tous</option>
+                    <option value="unassigned">Non assignés</option>
+                  </select>
+
+                  <select id="filter-sort" class="select-input" aria-label="Trier les tickets">
+                    <option value="created_at:desc">Tri : Plus récents</option>
+                    <option value="updated_at:desc">Tri : Mis à jour</option>
+                    <option value="priority:desc">Tri : Priorité</option>
+                    <option value="status:asc">Tri : Statut</option>
+                    <option value="id:asc">Tri : ID croissant</option>
+                  </select>
+
+                  <button id="filters-reset-btn" type="button" class="btn btn-ghost btn-sm">
+                    Effacer
+                  </button>
+                  <button id="tickets-refresh-btn" type="button" class="icon-btn" aria-label="Actualiser la liste" title="Actualiser">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                      <polyline points="21 3 21 9 15 9"></polyline>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="toolbar-alert-wrap">
+                <p id="tickets-error" class="alert alert-error hidden" role="alert"></p>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Incident</th>
+                      <th>Catégorie</th>
+                      <th>Priorité</th>
+                      <th>Statut</th>
+                      <th class="admin-only">Demandeur</th>
+                      <th>Assigné à</th>
+                      <th>Mis à jour</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="tickets-table-body"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- VIEW: TICKET DETAIL -->
+          <section id="view-ticket-detail" class="view-section hidden">
+            <div class="detail-topbar">
+              <button id="detail-back-btn" type="button" class="btn btn-ghost btn-sm">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M19 12H5M12 19l-7-7 7-7"></path>
+                </svg>
+                <span>Retour</span>
+              </button>
+              <div class="detail-topbar-actions">
+                <button id="detail-edit-btn" type="button" class="btn btn-ghost btn-sm hidden">
+                  Modifier
+                </button>
+                <button id="detail-delete-btn" type="button" class="btn btn-danger-ghost btn-sm admin-only">
+                  Supprimer
+                </button>
+                <button id="detail-refresh-btn" type="button" class="btn btn-ghost btn-sm">
+                  Actualiser
+                </button>
+              </div>
+            </div>
+
+            <p id="detail-error" class="alert alert-error hidden" role="alert"></p>
+
+            <div id="detail-loading" class="loading-box hidden">
+              Chargement du ticket...
+            </div>
+
+            <div id="detail-content" class="detail-grid hidden">
+              <div class="detail-primary">
+                <article class="panel">
+                  <div class="detail-header">
+                    <div class="detail-id-row">
+                      <span id="detail-id" class="mono-id"></span>
+                      <div id="detail-badges" class="badges-group"></div>
+                    </div>
+                    <h2 id="detail-title" class="detail-title"></h2>
+                    <div id="detail-meta" class="detail-meta"></div>
+                  </div>
+
+                  <div id="detail-asset-row" class="asset-strip hidden"></div>
+
+                  <div class="detail-description-box">
+                    <h3 class="section-label">Description</h3>
+                    <p id="detail-description" class="detail-description"></p>
+                  </div>
+                </article>
+
+                <!-- RESOLUTION BANNER / WORKFLOW -->
+                <article id="detail-resolution-card" class="panel hidden">
+                  <div class="panel-header">
+                    <h3 class="panel-title">Résolution &amp; Validation</h3>
+                    <span id="detail-resolution-badge"></span>
+                  </div>
+                  <div id="detail-resolution-summary" class="resolution-summary"></div>
+
+                  <!-- Admin review form when pending_validation -->
+                  <div id="admin-review-box" class="review-box hidden">
+                    <div class="field">
+                      <label for="review-note-input">Commentaire de validation / motif de refus</label>
+                      <textarea
+                        id="review-note-input"
+                        rows="2"
+                        maxlength="1000"
+                        placeholder="Facultatif pour valider, obligatoire en cas de refus..."
+                      ></textarea>
+                    </div>
+                    <div class="review-actions">
+                      <button id="review-approve-btn" type="button" class="btn btn-primary btn-sm">
+                        Valider et clôturer
+                      </button>
+                      <button id="review-reject-btn" type="button" class="btn btn-danger-ghost btn-sm">
+                        Refuser la résolution
+                      </button>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- TECHNICIAN ACTION PANEL -->
+                <article id="tech-workflow-card" class="panel hidden">
+                  <div class="panel-header">
+                    <h3 class="panel-title">Actions technicien</h3>
+                    <div id="tech-status-actions" class="filters-row"></div>
+                  </div>
+                  <form id="resolution-submit-form" class="form-stack" novalidate>
+                    <div class="field">
+                      <label for="resolution-note-input">Soumettre une résolution (pour validation administrateur)</label>
+                      <textarea
+                        id="resolution-note-input"
+                        rows="3"
+                        maxlength="2000"
+                        placeholder="Décrivez la cause identifiée et l’action corrective appliquée..."
+                        required
+                      ></textarea>
+                    </div>
+                    <div class="comment-form-footer">
+                      <span id="resolution-error" class="inline-error"></span>
+                      <button id="resolution-submit-btn" type="submit" class="btn btn-primary btn-sm">
+                        Soumettre la résolution
+                      </button>
+                    </div>
+                  </form>
+                </article>
+
+                <article class="panel">
+                  <div class="panel-header">
+                    <h3 class="panel-title">
+                      Commentaires <span id="detail-comments-count" class="count-chip">0</span>
+                    </h3>
+                  </div>
+
+                  <div id="detail-comments-list" class="comments-list"></div>
+
+                  <form id="comment-form" class="comment-form" novalidate>
+                    <label for="comment-body" class="section-label">Nouveau commentaire</label>
+                    <textarea
+                      id="comment-body"
+                      rows="3"
+                      maxlength="2000"
+                      placeholder="Diagnostic, action effectuée ou information complémentaire..."
+                      required
+                    ></textarea>
+                    <div class="comment-form-footer">
+                      <span id="comment-error" class="inline-error"></span>
+                      <button id="comment-submit" type="submit" class="btn btn-primary btn-sm">
+                        Publier
+                      </button>
+                    </div>
+                  </form>
+                </article>
+              </div>
+
+              <div class="detail-secondary">
+                <article class="panel">
+                  <h3 class="panel-title">Propriétés</h3>
+
+                  <form id="detail-admin-form" class="form-stack admin-only" novalidate>
+                    <div class="field">
+                      <label for="detail-status-select">Statut</label>
+                      <select id="detail-status-select" class="select-input">
+                        <option value="open">Ouvert</option>
+                        <option value="assigned">Assigné</option>
+                        <option value="in_progress">En cours</option>
+                        <option value="pending">En attente</option>
+                        <option value="resolved">Résolu</option>
+                        <option value="closed">Fermé</option>
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label for="detail-priority-select">Priorité</label>
+                      <select id="detail-priority-select" class="select-input">
+                        <option value="low">Basse</option>
+                        <option value="medium">Moyenne</option>
+                        <option value="high">Haute</option>
+                        <option value="critical">Critique</option>
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label for="detail-category-select">Catégorie</label>
+                      <select id="detail-category-select" class="select-input">
+                        <option value="network">Réseau</option>
+                        <option value="software">Logiciel</option>
+                        <option value="hardware">Matériel</option>
+                        <option value="access">Accès</option>
+                        <option value="other">Autre</option>
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label for="detail-assignee-select">Affecté au technicien</label>
+                      <select id="detail-assignee-select" class="select-input">
+                        <option value="">Non assigné</option>
+                      </select>
+                    </div>
+
+                    <button id="detail-save-btn" type="submit" class="btn btn-primary btn-full">
+                      Enregistrer
+                    </button>
+                  </form>
+
+                  <dl id="detail-readonly-props" class="props-list non-admin-only"></dl>
+                </article>
+
+                <article class="panel">
+                  <h3 class="panel-title">Historique</h3>
+                  <ol id="detail-history-list" class="timeline"></ol>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: USERS MANAGEMENT (ADMIN ONLY) -->
+          <section id="view-users" class="view-section hidden">
+            <article class="panel panel-flush">
+              <div class="toolbar">
+                <div class="search-box">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="M20 20l-3.5-3.5"></path>
+                  </svg>
+                  <input
+                    id="users-search"
+                    type="search"
+                    placeholder="Rechercher nom, e-mail, département..."
+                    aria-label="Rechercher un utilisateur"
+                  />
+                </div>
+                <div class="filters-row">
+                  <select id="users-filter-role" class="select-input" aria-label="Filtrer par rôle">
+                    <option value="">Rôle : Tous</option>
+                    <option value="user">Utilisateur</option>
+                    <option value="technician">Technicien</option>
+                    <option value="admin">Administrateur</option>
+                  </select>
+                  <button id="open-user-modal-btn" type="button" class="btn btn-primary btn-sm">
+                    + Nouvel utilisateur
+                  </button>
+                </div>
+              </div>
+
+              <div class="toolbar-alert-wrap">
+                <p id="users-error" class="alert alert-error hidden" role="alert"></p>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Utilisateur</th>
+                      <th>Département / Lieu</th>
+                      <th>Rôle</th>
+                      <th>État</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="users-table-body"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- VIEW: SYSTEM STATUS (ADMIN ONLY) -->
+          <section id="view-system-status" class="view-section hidden">
+            <div class="status-toolbar">
+              <div id="system-overall-banner" class="status-banner">
+                <span class="status-pulse"></span>
+                <span id="system-banner-text">Vérification des sondes...</span>
+              </div>
+
+              <div class="status-controls">
+                <label class="switch-control">
+                  <input id="system-autorefresh" type="checkbox" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span>Auto-refresh 5s</span>
+                </label>
+                <button id="system-refresh-btn" type="button" class="btn btn-primary btn-sm">
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <polyline points="21 3 21 9 15 9"></polyline>
+                  </svg>
+                  <span>Actualiser</span>
+                </button>
+              </div>
+            </div>
+
+            <p id="system-error" class="alert alert-error hidden" role="alert"></p>
+
+            <div class="telemetry-grid">
+              <div class="telemetry-cell">
+                <span class="metric-label">Version</span>
+                <strong id="sys-version" class="metric-mono">—</strong>
+                <span class="metric-hint">APP_VERSION</span>
+              </div>
+
+              <div class="telemetry-cell">
+                <span class="metric-label">Deployment ID</span>
+                <strong id="sys-deployment-id" class="metric-mono">—</strong>
+                <span class="metric-hint">DEPLOYMENT_ID</span>
+              </div>
+
+              <div class="telemetry-cell">
+                <span class="metric-label">Hostname / Pod</span>
+                <strong id="sys-hostname" class="metric-mono">—</strong>
+                <span class="metric-hint">os.hostname()</span>
+              </div>
+
+              <div class="telemetry-cell">
+                <span class="metric-label">Environnement</span>
+                <strong id="sys-environment" class="metric-mono">—</strong>
+                <span class="metric-hint">NODE_ENV</span>
+              </div>
+
+              <div class="telemetry-cell">
+                <span class="metric-label">Uptime</span>
+                <strong id="sys-uptime" class="metric-mono">—</strong>
+                <span id="sys-started-at" class="metric-hint">Démarré : —</span>
+              </div>
+
+              <div class="telemetry-cell">
+                <span class="metric-label">Runtime API</span>
+                <strong id="sys-runtime" class="metric-mono">—</strong>
+                <span id="sys-pid" class="metric-hint">PID : —</span>
+              </div>
+            </div>
+
+            <article class="panel panel-flush">
+              <div class="panel-header panel-header-padded">
+                <h2 class="panel-title">Health &amp; Readiness Checks</h2>
+                <span id="sys-last-checked" class="mono-muted">Dernière sonde : —</span>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Sonde</th>
+                      <th>Endpoint</th>
+                      <th>Statut</th>
+                      <th>HTTP</th>
+                      <th>Détails temps réel</th>
+                    </tr>
+                  </thead>
+                  <tbody id="system-checks-body"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- VIEW: ACTIVITY LOGS (ADMIN ONLY) -->
+          <section id="view-activity-logs" class="view-section hidden">
+            <article class="panel panel-flush">
+              <div class="toolbar">
+                <h2 class="panel-title">Journal d’activité</h2>
+                <div class="filters-row">
+                  <select id="activity-filter-action" class="select-input" aria-label="Filtrer par action">
+                    <option value="">Action : Toutes</option>
+                    <option value="ticket_updated">Mise à jour</option>
+                    <option value="ticket_assigned">Assignation</option>
+                    <option value="resolution_submitted">Résolution soumise</option>
+                    <option value="resolution_approved">Résolution validée</option>
+                    <option value="resolution_rejected">Résolution refusée</option>
+                    <option value="ticket_created">Création ticket</option>
+                    <option value="ticket_deleted">Suppression ticket</option>
+                    <option value="user_created">Création utilisateur</option>
+                    <option value="user_updated">Modification utilisateur</option>
+                  </select>
+                  <button id="activity-refresh-btn" type="button" class="icon-btn" aria-label="Actualiser le journal" title="Actualiser">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                      <polyline points="21 3 21 9 15 9"></polyline>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="toolbar-alert-wrap">
+                <p id="activity-error" class="alert alert-error hidden" role="alert"></p>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Acteur</th>
+                      <th>Action</th>
+                      <th>Cible</th>
+                      <th>Résumé</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activity-table-body"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- VIEW: USER PROFILE -->
+          <section id="view-profile" class="view-section hidden">
+            <div class="profile-grid">
+              <article class="panel">
+                <h2 class="panel-title">Informations personnelles</h2>
+                <form id="profile-form" class="form-stack" novalidate>
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="profile-email">Adresse e-mail</label>
+                      <input id="profile-email" type="email" disabled />
+                    </div>
+                    <div class="field">
+                      <label for="profile-role">Rôle</label>
+                      <input id="profile-role" type="text" disabled />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="profile-name">Nom complet</label>
+                    <input id="profile-name" type="text" minlength="2" maxlength="150" required />
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="profile-department">Département</label>
+                      <input id="profile-department" type="text" maxlength="100" placeholder="Ex. Ingénierie IT" />
+                    </div>
+                    <div class="field">
+                      <label for="profile-phone">Téléphone</label>
+                      <input id="profile-phone" type="text" maxlength="40" placeholder="+33 1 ..." />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="profile-location">Localisation</label>
+                    <input id="profile-location" type="text" maxlength="120" placeholder="Ex. Siège — Étage 2" />
+                  </div>
+                  <p id="profile-error" class="alert alert-error hidden" role="alert"></p>
+                  <div>
+                    <button id="profile-save-btn" type="submit" class="btn btn-primary">
+                      Enregistrer le profil
+                    </button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="panel">
+                <h2 class="panel-title">Sécurité du compte</h2>
+                <form id="password-form" class="form-stack" novalidate>
+                  <div class="field">
+                    <label for="password-current">Mot de passe actuel</label>
+                    <input id="password-current" type="password" autocomplete="current-password" required />
+                  </div>
+                  <div class="field">
+                    <label for="password-new">Nouveau mot de passe (min. 8 caractères)</label>
+                    <input id="password-new" type="password" autocomplete="new-password" minlength="8" required />
+                  </div>
+                  <p id="password-error" class="alert alert-error hidden" role="alert"></p>
+                  <div>
+                    <button id="password-save-btn" type="submit" class="btn btn-primary">
+                      Modifier le mot de passe
+                    </button>
+                  </div>
+                </form>
+              </article>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
+
+    <!-- CREATE / EDIT TICKET MODAL -->
+    <div
+      id="create-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="create-modal-title" class="panel-title">Nouveau ticket d’incident</h2>
+          <button
+            id="close-create-modal-btn"
+            type="button"
+            class="icon-btn"
+            aria-label="Fermer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <form id="ticket-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="ticket-title">Titre</label>
+            <input
+              id="ticket-title"
+              name="title"
+              type="text"
+              minlength="3"
+              maxlength="200"
+              placeholder="Ex. Latence élevée sur Kibana"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="ticket-category">Catégorie</label>
+            <select id="ticket-category" name="category" class="select-input">
+              <option value="software">Logiciel</option>
+              <option value="network">Réseau</option>
+              <option value="hardware">Matériel</option>
+              <option value="access">Accès</option>
+              <option value="other">Autre</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="ticket-location">Localisation (optionnel)</label>
+              <input
+                id="ticket-location"
+                name="location"
+                type="text"
+                maxlength="150"
+                placeholder="Ex. Salle Serveurs B2"
+              />
+            </div>
+            <div class="field">
+              <label for="ticket-equipment">Équipement (optionnel)</label>
+              <input
+                id="ticket-equipment"
+                name="equipment"
+                type="text"
+                maxlength="150"
+                placeholder="Ex. Switch Core-01"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="ticket-description">Description</label>
+            <textarea
+              id="ticket-description"
+              name="description"
+              rows="4"
+              minlength="5"
+              maxlength="4000"
+              placeholder="Service impacté, symptômes observés et contexte..."
+              required
+            ></textarea>
+          </div>
+
+          <p id="ticket-form-error" class="alert alert-error hidden" role="alert"></p>
+
+          <div class="modal-actions">
+            <button id="cancel-create-modal-btn" type="button" class="btn btn-ghost">
+              Annuler
+            </button>
+            <button id="ticket-submit" type="submit" class="btn btn-primary">
+              Créer le ticket
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- CREATE USER MODAL (ADMIN ONLY) -->
+    <div
+      id="user-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="user-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="user-modal-title" class="panel-title">Créer un utilisateur</h2>
+          <button
+            id="close-user-modal-btn"
+            type="button"
+            class="icon-btn"
+            aria-label="Fermer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <form id="create-user-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="new-user-name">Nom complet</label>
+            <input id="new-user-name" type="text" minlength="2" maxlength="150" required />
+          </div>
+          <div class="field">
+            <label for="new-user-email">Adresse e-mail</label>
+            <input id="new-user-email" type="email" placeholder="prenom@kubesoc.local" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="new-user-role">Rôle</label>
+              <select id="new-user-role" class="select-input">
+                <option value="user">Utilisateur</option>
+                <option value="technician">Technicien</option>
+                <option value="admin">Administrateur</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="new-user-password">Mot de passe temporaire</label>
+              <input id="new-user-password" type="password" minlength="8" required />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="new-user-department">Département</label>
+              <input id="new-user-department" type="text" maxlength="100" />
+            </div>
+            <div class="field">
+              <label for="new-user-location">Localisation</label>
+              <input id="new-user-location" type="text" maxlength="120" />
+            </div>
+          </div>
+
+          <p id="create-user-error" class="alert alert-error hidden" role="alert"></p>
+
+          <div class="modal-actions">
+            <button id="cancel-user-modal-btn" type="button" class="btn btn-ghost">Annuler</button>
+            <button id="create-user-submit" type="submit" class="btn btn-primary">Créer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
     <script src="/app.js" defer></script>
   </body>

@@ -5,6 +5,8 @@ const pino = require('pino');
 
 const REDACT_PATHS = [
   'password',
+  'currentPassword',
+  'newPassword',
   'passwordHash',
   'password_hash',
   'token',
@@ -12,6 +14,8 @@ const REDACT_PATHS = [
   'secret',
   'authorization',
   '*.password',
+  '*.currentPassword',
+  '*.newPassword',
   '*.passwordHash',
   '*.password_hash',
   '*.token',
@@ -169,11 +173,18 @@ function logAccessDenied(logger, details) {
 function logTicketEvent(logger, details) {
   const { action, ticketId, userId, email, role, requestId, changes } = details;
 
+  let eventType = 'change';
+  if (action === 'ticket_created' || action === 'ticket_commented') {
+    eventType = 'creation';
+  } else if (action === 'ticket_deleted') {
+    eventType = 'deletion';
+  }
+
   const entry = {
     event: {
       kind: 'event',
       category: ['database', 'web'],
-      type: [action === 'ticket_created' ? 'creation' : 'change'],
+      type: [eventType],
       action,
       outcome: 'success',
     },
@@ -189,10 +200,47 @@ function logTicketEvent(logger, details) {
   logger.info(entry, `Ticket event: ${action}`);
 }
 
+function logUserEvent(logger, details) {
+  const {
+    action,
+    targetUserId,
+    targetEmail,
+    targetRole,
+    actorId,
+    actorEmail,
+    actorRole,
+    requestId,
+    changes,
+  } = details;
+
+  const eventType = action === 'user_created' ? 'creation' : 'change';
+  const entry = {
+    event: {
+      kind: 'event',
+      category: ['iam'],
+      type: [eventType],
+      action,
+      outcome: 'success',
+    },
+    user: buildUserFields({ userId: actorId, email: actorEmail, role: actorRole }),
+    labels: {
+      target_user_id: String(targetUserId),
+      ...(targetEmail ? { target_email: targetEmail } : {}),
+      ...(targetRole ? { target_role: targetRole } : {}),
+      ...(changes ? { user_changes: changes } : {}),
+    },
+  };
+
+  if (requestId) entry.trace = { id: requestId };
+
+  logger.info(entry, `User event: ${action}`);
+}
+
 module.exports = {
   createLogger,
   logAuthEvent,
   logAccessDenied,
   logTicketEvent,
+  logUserEvent,
   REDACT_PATHS,
 };

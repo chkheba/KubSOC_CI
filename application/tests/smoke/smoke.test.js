@@ -18,7 +18,7 @@ describe('Smoke tests (HTTP end-to-end)', () => {
     if (!baseUrl) {
       db = await createTestDatabase();
       const config = createTestConfig({
-        appVersion: process.env.APP_VERSION || '1.0.0-smoke',
+        appVersion: process.env.APP_VERSION || '2.0.0-smoke',
         deploymentId: process.env.DEPLOYMENT_ID || 'smoke-local',
       });
       const capture = createLogCapture(config);
@@ -79,11 +79,15 @@ describe('Smoke tests (HTTP end-to-end)', () => {
 
     expect(res.status).toBe(200);
     expect(html).toContain('IT Service Desk');
+    expect(html).toContain('System Status');
   });
 
   test('Protected API rejects unauthenticated access and invalid login', async () => {
     const unauth = await fetch(`${baseUrl}/api/tickets`);
     expect(unauth.status).toBe(401);
+
+    const unauthStatus = await fetch(`${baseUrl}/api/system/status`);
+    expect(unauthStatus.status).toBe(401);
 
     const badLogin = await fetch(`${baseUrl}/login`, {
       method: 'POST',
@@ -93,7 +97,7 @@ describe('Smoke tests (HTTP end-to-end)', () => {
     expect(badLogin.status).toBe(401);
   });
 
-  test('Authenticated smoke journey: login -> list/create ticket -> logout', async () => {
+  test('Authenticated smoke journey: login -> dashboard -> system status -> ticket lifecycle -> logout', async () => {
     if (!smokeEmail || !smokePassword) {
       return;
     }
@@ -113,22 +117,37 @@ describe('Smoke tests (HTTP end-to-end)', () => {
       Authorization: `Bearer ${loginBody.token}`,
     };
 
+    const statsRes = await fetch(`${baseUrl}/api/dashboard/stats`, { headers });
+    const statsBody = await statsRes.json();
+    expect(statsRes.status).toBe(200);
+    expect(statsBody.summary).toBeDefined();
+
+    if (loginBody.user.role === 'admin') {
+      const sysRes = await fetch(`${baseUrl}/api/system/status`, { headers });
+      const sysBody = await sysRes.json();
+      expect(sysRes.status).toBe(200);
+      expect(sysBody.database.status).toBe('ok');
+      expect(typeof sysBody.hostname).toBe('string');
+    }
+
     const createRes = await fetch(`${baseUrl}/api/tickets`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         title: 'Smoke test incident ticket',
         description: 'Vérification fonctionnelle automatisée du cycle de vie ticket.',
+        category: 'software',
       }),
     });
     const createBody = await createRes.json();
     expect(createRes.status).toBe(201);
     expect(createBody.ticket.id).toBeDefined();
 
-    const listRes = await fetch(`${baseUrl}/api/tickets`, { headers });
-    const listBody = await listRes.json();
-    expect(listRes.status).toBe(200);
-    expect(listBody.tickets.some((t) => t.id === createBody.ticket.id)).toBe(true);
+    const detailRes = await fetch(`${baseUrl}/api/tickets/${createBody.ticket.id}`, { headers });
+    const detailBody = await detailRes.json();
+    expect(detailRes.status).toBe(200);
+    expect(detailBody.ticket.category).toBe('software');
+    expect(Array.isArray(detailBody.history)).toBe(true);
 
     const logoutRes = await fetch(`${baseUrl}/logout`, { method: 'POST', headers });
     expect(logoutRes.status).toBe(200);

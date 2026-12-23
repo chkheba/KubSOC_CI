@@ -66,6 +66,7 @@ function createLogCapture(configOverrides = {}) {
 
 async function createTestDatabase() {
   const adminPassword = `Adm-${crypto.randomBytes(8).toString('hex')}`;
+  const techPassword = `Tch-${crypto.randomBytes(8).toString('hex')}`;
   const userPassword = `Usr-${crypto.randomBytes(8).toString('hex')}`;
 
   let pool;
@@ -76,7 +77,9 @@ async function createTestDatabase() {
     pool = createPool(process.env.TEST_DATABASE_URL);
     try {
       await runMigrations(pool);
-      await pool.query('TRUNCATE TABLE tickets, users RESTART IDENTITY CASCADE');
+      await pool.query(
+        'TRUNCATE TABLE notifications, activity_logs, ticket_history, ticket_comments, tickets, users RESTART IDENTITY CASCADE'
+      );
     } catch (err) {
       await pool.end();
       throw err;
@@ -90,6 +93,7 @@ async function createTestDatabase() {
 
   await runSeed(pool, {
     adminPassword,
+    techPassword,
     userPassword,
     bcryptRounds: 4,
   });
@@ -100,6 +104,9 @@ async function createTestDatabase() {
     credentials: {
       adminEmail: 'admin@kubesoc.local',
       adminPassword,
+      techEmail: 'tech@kubesoc.local',
+      tech2Email: 'tech2@kubesoc.local',
+      techPassword,
       aliceEmail: 'alice@kubesoc.local',
       bobEmail: 'bob@kubesoc.local',
       userPassword,

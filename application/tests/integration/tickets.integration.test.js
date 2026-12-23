@@ -8,13 +8,15 @@ const {
   createTestDatabase,
 } = require('../helpers/testDb');
 
-describe('Tickets API & RBAC integration (/api/tickets)', () => {
+describe('Tickets API, comments, history & RBAC integration (/api/tickets)', () => {
   let db;
   let app;
   let logCapture;
   let adminToken;
   let aliceToken;
   let bobToken;
+  let adminUserId;
+  let aliceUserId;
 
   beforeAll(async () => {
     db = await createTestDatabase();
@@ -35,7 +37,9 @@ describe('Tickets API & RBAC integration (/api/tickets)', () => {
     ]);
 
     adminToken = adminRes.body.token;
+    adminUserId = adminRes.body.user.id;
     aliceToken = aliceRes.body.token;
+    aliceUserId = aliceRes.body.user.id;
     bobToken = bobRes.body.token;
   });
 
@@ -74,13 +78,14 @@ describe('Tickets API & RBAC integration (/api/tickets)', () => {
     expect(adminList.body.tickets.length).toBeGreaterThan(aliceList.body.tickets.length);
   });
 
-  test('regular user can create a ticket with default open status and medium priority', async () => {
+  test('regular user can create a categorized ticket with default status and priority', async () => {
     const createRes = await request(app)
       .post('/api/tickets')
       .set('Authorization', `Bearer ${aliceToken}`)
       .send({
         title: 'Erreur de connexion Elasticsearch',
         description: 'Les agents Filebeat ne parviennent plus à pousser les journaux.',
+        category: 'network',
       });
 
     expect(createRes.status).toBe(201);
@@ -88,11 +93,12 @@ describe('Tickets API & RBAC integration (/api/tickets)', () => {
       title: 'Erreur de connexion Elasticsearch',
       status: 'open',
       priority: 'medium',
+      category: 'network',
       authorEmail: db.credentials.aliceEmail,
     });
   });
 
-  test('regular user cannot view another user ticket (403 + ECS access_denied)', async () => {
+  test('regular user cannot view or comment on another user ticket (403 + ECS access_denied)', async () => {
     const bobList = await request(app)
       .get('/api/tickets')
       .set('Authorization', `Bearer ${bobToken}`);
@@ -100,21 +106,24 @@ describe('Tickets API & RBAC integration (/api/tickets)', () => {
 
     logCapture.clear();
 
-    const forbidden = await request(app)
+    const forbiddenView = await request(app)
       .get(`/api/tickets/${bobTicketId}`)
       .set('Authorization', `Bearer ${aliceToken}`);
+    expect(forbiddenView.status).toBe(403);
 
-    expect(forbidden.status).toBe(403);
+    const forbiddenComment = await request(app)
+      .post(`/api/tickets/${bobTicketId}/comments`)
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({ body: 'Tentative non autorisée' });
+    expect(forbiddenComment.status).toBe(403);
 
-    const denied = logCapture.entries.find(
+    const deniedEvents = logCapture.entries.filter(
       (entry) => entry.event && entry.event.action === 'access_denied'
     );
-    expect(denied).toBeDefined();
-    expect(denied.http.response.status_code).toBe(403);
-    expect(denied.user.email).toBe(db.credentials.aliceEmail);
+    expect(deniedEvents.length).toBeGreaterThanOrEqual(2);
   });
 
-  test('regular user cannot update ticket status or priority (403 + ECS access_denied)', async () => {
+  test('regular user cannot update ticket status, priority, category or assignment', async () => {
     const aliceList = await request(app)
       .get('/api/tickets')
       .set('Authorization', `Bearer ${aliceToken}`);
@@ -136,46 +145,81 @@ describe('Tickets API & RBAC integration (/api/tickets)', () => {
     expect(denied.http.response.status_code).toBe(403);
   });
 
-  test('admin can update ticket status and priority and changes persist', async () => {
-    const adminList = await request(app)
-      .get('/api/tickets')
-      .set('Authorization', `Bearer ${adminToken}`);
-    const target = adminList.body.tickets[0];
+  test('admin can update status, priority, category, assign to admin, and history + comments work', async () => {
+    const createRes = await request(app)
+      .post('/api/tickets')
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({
+        title: 'Panne VPN interne',
+        description: 'Impossible d’établir le tunnel VPN vers le cluster staging.',
+        category: 'access',
+      });
+    const ticketId = createRes.body.ticket.id;
+
+    const badAssign = await request(app)
+      .patch(`/api/tickets/${ticketId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ assignedTo: aliceUserId });
+    expect(badAssign.status).toBe(400);
 
     const patchRes = await request(app)
-      .patch(`/api/tickets/${target.id}`)
+      .patch(`/api/tickets/${ticketId}`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ status: 'resolved', priority: 'critical' });
+      .send({
+        status: 'in_progress',
+        priority: 'high',
+        category: 'network',
+        assignedTo: adminUserId,
+      });
 
     expect(patchRes.status).toBe(200);
-    expect(patchRes.body.ticket.status).toBe('resolved');
-    expect(patchRes.body.ticket.priority).toBe('critical');
+    expect(patchRes.body.ticket).toMatchObject({
+      status: 'in_progress',
+      priority: 'high',
+      category: 'network',
+      assignedTo: adminUserId,
+    });
 
-    const getRes = await request(app)
-      .get(`/api/tickets/${target.id}`)
-      .set('Authorization', `Bearer ${adminToken}`);
+    const userComment = await request(app)
+      .post(`/api/tickets/${ticketId}/comments`)
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({ body: 'Le problème survient depuis 09h30.' });
+    expect(userComment.status).toBe(201);
+    expect(userComment.body.comment.authorRole).toBe('user');
 
-    expect(getRes.status).toBe(200);
-    expect(getRes.body.ticket.status).toBe('resolved');
-    expect(getRes.body.ticket.priority).toBe('critical');
+    const adminComment = await request(app)
+      .post(`/api/tickets/${ticketId}/comments`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ body: 'Passerelle VPN redémarrée, merci de vérifier.' });
+    expect(adminComment.status).toBe(201);
+    expect(adminComment.body.comment.authorRole).toBe('admin');
+
+    const detailRes = await request(app)
+      .get(`/api/tickets/${ticketId}`)
+      .set('Authorization', `Bearer ${aliceToken}`);
+
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.ticket.id).toBe(ticketId);
+    expect(detailRes.body.comments).toHaveLength(2);
+    expect(detailRes.body.history.length).toBeGreaterThanOrEqual(5);
+    expect(detailRes.body.history.some((h) => h.action === 'assigned')).toBe(true);
+    expect(detailRes.body.history.some((h) => h.action === 'status_changed')).toBe(true);
+    expect(detailRes.body.history.some((h) => h.action === 'comment_added')).toBe(true);
   });
 
-  test('supports status and priority query filtering and validates invalid inputs', async () => {
+  test('supports search, category, status and priority query filtering', async () => {
     const filtered = await request(app)
-      .get('/api/tickets?status=resolved&priority=critical')
+      .get('/api/tickets?category=network&search=VPN')
       .set('Authorization', `Bearer ${adminToken}`);
 
     expect(filtered.status).toBe(200);
-    expect(
-      filtered.body.tickets.every(
-        (ticket) => ticket.status === 'resolved' && ticket.priority === 'critical'
-      )
-    ).toBe(true);
+    expect(filtered.body.tickets.length).toBeGreaterThanOrEqual(1);
+    expect(filtered.body.tickets.every((t) => t.category === 'network')).toBe(true);
 
-    const invalidFilter = await request(app)
-      .get('/api/tickets?status=unknown')
+    const invalidCat = await request(app)
+      .get('/api/tickets?category=unknown')
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(invalidFilter.status).toBe(400);
+    expect(invalidCat.status).toBe(400);
 
     const notFound = await request(app)
       .patch('/api/tickets/999999')

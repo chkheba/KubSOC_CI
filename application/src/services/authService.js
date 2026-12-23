@@ -38,6 +38,16 @@ function createAuthService({ userRepository, config }) {
         return { authenticated: false, email: normalizedEmail, reason: 'invalid_credentials' };
       }
 
+      if (user.is_active === false) {
+        return {
+          authenticated: false,
+          email: user.email,
+          userId: user.id,
+          role: user.role,
+          reason: 'account_disabled',
+        };
+      }
+
       const passwordMatches = await bcrypt.compare(rawPassword, user.password_hash);
       if (!passwordMatches) {
         return {

@@ -15,6 +15,8 @@ const REQUIRED_FILES = [
   'db/migrate.js',
   'db/seed.js',
   'db/migrations/001_initial_schema.sql',
+  'db/migrations/002_service_desk_portal.sql',
+  'db/migrations/003_roles_workflow_notifications.sql',
 ];
 
 const JS_DIRS = ['src', 'public', 'db', 'scripts'];
