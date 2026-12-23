@@ -44,7 +44,7 @@ describe('Tickets API & RBAC integration (/api/tickets)', () => {
   });
 
   afterAll(async () => {
-    await db.close();
+    if (db) await db.close();
   });
 
   test('denies unauthenticated access to /api/tickets with 401', async () => {

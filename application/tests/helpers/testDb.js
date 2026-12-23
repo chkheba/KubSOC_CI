@@ -74,8 +74,13 @@ async function createTestDatabase() {
   if (process.env.TEST_DATABASE_URL) {
     isExternal = true;
     pool = createPool(process.env.TEST_DATABASE_URL);
-    await runMigrations(pool);
-    await pool.query('TRUNCATE TABLE tickets, users RESTART IDENTITY CASCADE');
+    try {
+      await runMigrations(pool);
+      await pool.query('TRUNCATE TABLE tickets, users RESTART IDENTITY CASCADE');
+    } catch (err) {
+      await pool.end();
+      throw err;
+    }
   } else {
     const memDb = newDb({ autoCreateForeignKeyIndices: true });
     const pgAdapter = memDb.adapters.createPg();

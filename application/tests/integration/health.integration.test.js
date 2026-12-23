@@ -24,7 +24,7 @@ describe('DevOps endpoints integration (/health, /ready, /version)', () => {
   });
 
   afterAll(async () => {
-    await db.close();
+    if (db) await db.close();
   });
 
   test('GET /health returns 200 with application status', async () => {

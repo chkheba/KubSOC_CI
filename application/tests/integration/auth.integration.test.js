@@ -25,7 +25,7 @@ describe('Authentication integration (/login, /logout, /api/auth/me)', () => {
   });
 
   afterAll(async () => {
-    await db.close();
+    if (db) await db.close();
   });
 
   test('POST /login succeeds with valid credentials, emits ECS auth log, and never logs secrets', async () => {

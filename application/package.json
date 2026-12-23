@@ -12,7 +12,7 @@
     "db:migrate": "node db/migrate.js",
     "db:seed": "node db/seed.js",
     "test:unit": "jest --selectProjects unit",
-    "test:integration": "jest --selectProjects integration",
+    "test:integration": "jest --selectProjects integration --runInBand",
     "test:smoke": "jest --selectProjects smoke",
     "test": "jest"
   },
