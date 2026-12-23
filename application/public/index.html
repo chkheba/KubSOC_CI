@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IT Service Desk — KubeSOC-CI</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="login-view" class="auth-shell">
+      <main class="auth-card" aria-labelledby="login-title">
+        <div class="brand-header">
+          <span class="brand-pill">KubeSOC-CI</span>
+          <h1 id="login-title">IT Service Desk</h1>
+          <p class="muted">Connectez-vous pour déclarer ou suivre vos incidents.</p>
+        </div>
+
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="login-email">Adresse e-mail</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              placeholder="prenom@kubesoc.local"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="login-password">Mot de passe</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+
+          <p id="login-error" class="alert alert-error hidden" role="alert"></p>
+
+          <button id="login-submit" type="submit" class="btn btn-primary btn-full">
+            Se connecter
+          </button>
+        </form>
+      </main>
+    </div>
+
+    <div id="app-view" class="app-shell hidden">
+      <header class="topbar">
+        <div class="container topbar-inner">
+          <div class="topbar-brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <div>
+              <span class="topbar-title">IT Service Desk</span>
+              <span class="topbar-subtitle">KubeSOC-CI</span>
+            </div>
+          </div>
+
+          <div class="topbar-user">
+            <div class="user-meta">
+              <span id="user-name" class="user-name"></span>
+              <span id="user-role" class="role-badge"></span>
+            </div>
+            <button id="logout-btn" type="button" class="btn btn-ghost">Déconnexion</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container main-content">
+        <section class="stats-grid" aria-label="Résumé des tickets">
+          <article class="stat-card">
+            <span class="stat-label">Total</span>
+            <strong id="stat-total" class="stat-value">0</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Ouverts</span>
+            <strong id="stat-open" class="stat-value">0</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">En cours</span>
+            <strong id="stat-progress" class="stat-value">0</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Résolus / Fermés</span>
+            <strong id="stat-done" class="stat-value">0</strong>
+          </article>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="panel create-panel" aria-labelledby="create-ticket-title">
+            <h2 id="create-ticket-title" class="panel-title">Nouveau ticket d’incident</h2>
+            <p class="muted panel-subtitle">
+              Décrivez l’incident rencontré sur la plateforme.
+            </p>
+
+            <form id="ticket-form" class="form-stack" novalidate>
+              <div class="field">
+                <label for="ticket-title">Titre</label>
+                <input
+                  id="ticket-title"
+                  name="title"
+                  type="text"
+                  minlength="3"
+                  maxlength="200"
+                  placeholder="Ex. Échec du pipeline Jenkins"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="ticket-description">Description</label>
+                <textarea
+                  id="ticket-description"
+                  name="description"
+                  rows="4"
+                  minlength="5"
+                  maxlength="4000"
+                  placeholder="Précisez le contexte, le service impacté et les symptômes observés..."
+                  required
+                ></textarea>
+              </div>
+
+              <p id="ticket-form-feedback" class="alert hidden" role="status"></p>
+
+              <button id="ticket-submit" type="submit" class="btn btn-primary btn-full">
+                Créer le ticket
+              </button>
+            </form>
+          </section>
+
+          <section class="panel tickets-panel" aria-labelledby="tickets-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="tickets-heading" class="panel-title">Tickets d’incidents</h2>
+                <p id="tickets-scope" class="muted panel-subtitle"></p>
+              </div>
+
+              <div class="filters-bar">
+                <select id="filter-status" class="select-input" aria-label="Filtrer par statut">
+                  <option value="">Tous les statuts</option>
+                  <option value="open">Ouvert</option>
+                  <option value="in_progress">En cours</option>
+                  <option value="resolved">Résolu</option>
+                  <option value="closed">Fermé</option>
+                </select>
+
+                <select id="filter-priority" class="select-input" aria-label="Filtrer par priorité">
+                  <option value="">Toutes priorités</option>
+                  <option value="critical">Critique</option>
+                  <option value="high">Haute</option>
+                  <option value="medium">Moyenne</option>
+                  <option value="low">Basse</option>
+                </select>
+
+                <button id="refresh-btn" type="button" class="btn btn-ghost">Actualiser</button>
+              </div>
+            </div>
+
+            <p id="tickets-feedback" class="alert hidden" role="status"></p>
+
+            <div id="tickets-list" class="tickets-list" aria-live="polite"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
