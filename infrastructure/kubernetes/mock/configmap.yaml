@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubesoc-mock-config
+  namespace: staging
+data:
+  default.conf: |
+    server {
+        listen 3000;
+
+        location /health {
+            default_type application/json;
+            return 200 '{"status":"ok"}';
+        }
+
+        location /ready {
+            default_type application/json;
+            return 200 '{"status":"ready"}';
+        }
+
+        location /version {
+            default_type application/json;
+            return 200 '{"version":"mock-1.0"}';
+        }
+
+        location / {
+            return 200 "KubeSOC-CI Mock Application";
+        }
+    }
