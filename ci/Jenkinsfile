@@ -6,15 +6,19 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'kubsoc-it-service-desk'
-        IMAGE_TAG = "${BUILD_NUMBER}"
+        IMAGE_NAME = 'ghcr.io/kafi-hub/kubsoc-it-service-desk'
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
                 echo 'Code source récupéré avec succès.'
             }
         }
@@ -56,13 +60,32 @@ pipeline {
                 sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} application'
             }
         }
+
+        stage('Docker Push to GHCR') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'ghcr-credentials',
+                        usernameVariable: 'GHCR_USER',
+                        passwordVariable: 'GHCR_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        printf '%s' "$GHCR_TOKEN" | docker login ghcr.io \
+                            --username "$GHCR_USER" --password-stdin
+                        docker push "$IMAGE_NAME:$IMAGE_TAG"
+                        docker logout ghcr.io
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
             echo 'CI Pipeline completed successfully!'
         }
-
         failure {
             echo 'CI Pipeline failed. Check the logs.'
         }
