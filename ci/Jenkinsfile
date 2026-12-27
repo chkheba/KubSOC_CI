@@ -1,0 +1,70 @@
+pipeline {
+    agent any
+
+    options {
+        skipDefaultCheckout(true)
+    }
+
+    environment {
+        IMAGE_NAME = 'kubsoc-it-service-desk'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+                echo 'Code source récupéré avec succès.'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('application') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                dir('application') {
+                    sh 'npm run test:unit'
+                }
+            }
+        }
+
+        stage('Integration Tests') {
+            steps {
+                dir('application') {
+                    sh 'npm run test:integration'
+                }
+            }
+        }
+
+        stage('Build Verification') {
+            steps {
+                dir('application') {
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} application'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CI Pipeline failed. Check the logs.'
+        }
+    }
+}
