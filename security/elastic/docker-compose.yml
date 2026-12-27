@@ -1,0 +1,93 @@
+name: kubesoc
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
+    container_name: kubesoc-elasticsearch
+    restart: unless-stopped
+
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=true
+      - xpack.security.http.ssl.certificate=elasticsearch.crt
+      - xpack.security.http.ssl.key=elasticsearch.key
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+
+    ports:
+      - "127.0.0.1:9201:9200"
+
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+      - ./certs/elasticsearch/elasticsearch.crt:/usr/share/elasticsearch/config/elasticsearch.crt:ro
+      - ./certs/elasticsearch/elasticsearch.key:/usr/share/elasticsearch/config/elasticsearch.key:ro
+
+    networks:
+      - kubesoc-net
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.19.26
+    container_name: kubesoc-kibana
+    restart: unless-stopped
+
+    environment:
+      - ELASTICSEARCH_HOSTS=https://elasticsearch:9200
+      - ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES=/usr/share/kibana/config/ca.crt
+      - ELASTICSEARCH_SSL_VERIFICATIONMODE=full
+
+      - SERVER_SSL_ENABLED=true
+      - SERVER_SSL_CERTIFICATE=/usr/share/kibana/config/kibana.crt
+      - SERVER_SSL_KEY=/usr/share/kibana/config/kibana.key
+
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=${KIBANA_ENCRYPTION_KEY}
+      - XPACK_SECURITY_ENCRYPTIONKEY=${KIBANA_ENCRYPTION_KEY}
+      - XPACK_REPORTING_ENCRYPTIONKEY=${KIBANA_ENCRYPTION_KEY}
+
+    ports:
+      - "127.0.0.1:5602:5601"
+
+    volumes:
+      - ./certs/ca/ca.crt:/usr/share/kibana/config/ca.crt:ro
+      - ./certs/kibana/kibana.crt:/usr/share/kibana/config/kibana.crt:ro
+      - ./certs/kibana/kibana.key:/usr/share/kibana/config/kibana.key:ro
+
+    depends_on:
+      - elasticsearch
+
+    networks:
+      - kubesoc-net
+
+  elastic-agent:
+    image: docker.elastic.co/elastic-agent/elastic-agent:8.19.26
+    container_name: kubesoc-elastic-agent
+    restart: unless-stopped
+
+    environment:
+      KUBESOC_WRITER_API_KEY: ${KUBESOC_WRITER_API_KEY}
+
+    volumes:
+      - ./agent/elastic-agent.yml:/usr/share/elastic-agent/elastic-agent.yml:ro
+      - ../sample-logs:/var/log/kubesoc:ro
+      - ./certs/ca/ca.crt:/etc/elastic-agent/certs/ca.crt:ro
+      - agent_data:/usr/share/elastic-agent/state
+
+    depends_on:
+      - elasticsearch
+
+    networks:
+      - kubesoc-net
+
+volumes:
+  es_data:
+    driver: local
+
+  agent_data:
+    driver: local
+
+networks:
+  kubesoc-net:
+    driver: bridge

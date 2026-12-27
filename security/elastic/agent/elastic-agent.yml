@@ -1,0 +1,39 @@
+outputs:
+  default:
+    type: elasticsearch
+    hosts:
+      - "https://elasticsearch:9200"
+
+    api_key: "${KUBESOC_WRITER_API_KEY}"
+
+    ssl:
+      certificate_authorities:
+        - /etc/elastic-agent/certs/ca.crt
+      verification_mode: full
+
+agent.monitoring:
+  enabled: false
+
+inputs:
+  - type: filestream
+    id: kubesoc-auth-input
+    use_output: default
+
+    data_stream:
+      namespace: default
+
+    streams:
+      - id: kubesoc-auth-stream
+
+        data_stream:
+          type: logs
+          dataset: kubesoc.auth
+
+        paths:
+          - /var/log/kubesoc/auth.json
+
+        parsers:
+          - ndjson:
+              target: ""
+              overwrite_keys: true
+              add_error_key: true
