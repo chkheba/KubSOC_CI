@@ -1,0 +1,93 @@
+pipeline {
+    agent any
+
+    options {
+        skipDefaultCheckout(true)
+    }
+
+    environment {
+        IMAGE_NAME = 'ghcr.io/kafi-hub/kubsoc-it-service-desk'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+                echo 'Code source récupéré avec succès.'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('application') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                dir('application') {
+                    sh 'npm run test:unit'
+                }
+            }
+        }
+
+        stage('Integration Tests') {
+            steps {
+                dir('application') {
+                    sh 'npm run test:integration'
+                }
+            }
+        }
+
+        stage('Build Verification') {
+            steps {
+                dir('application') {
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t ${IMAGE_NAME}:${IMAGE_TAG} application'
+            }
+        }
+
+        stage('Docker Push to GHCR') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'ghcr-credentials',
+                        usernameVariable: 'GHCR_USER',
+                        passwordVariable: 'GHCR_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        printf '%s' "$GHCR_TOKEN" | docker login ghcr.io \
+                            --username "$GHCR_USER" --password-stdin
+                        docker push "$IMAGE_NAME:$IMAGE_TAG"
+                        docker logout ghcr.io
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI Pipeline completed successfully!'
+        }
+        failure {
+            echo 'CI Pipeline failed. Check the logs.'
+        }
+    }
+}
