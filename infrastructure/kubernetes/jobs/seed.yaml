@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kubesoc-db-seed
+  namespace: staging
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: kubesoc-app:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["npm", "run", "db:seed"]
+          env:
+            - name: NODE_ENV
+              value: development
+          envFrom:
+            - secretRef:
+                name: kubesoc-app-secret
+            - secretRef:
+                name: kubesoc-demo-secret
