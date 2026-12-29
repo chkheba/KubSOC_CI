@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kubesoc-db-migrate
+  namespace: production
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: kubesoc-app:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["npm", "run", "db:migrate"]
+          envFrom:
+            - secretRef:
+                name: kubesoc-app-secret
