@@ -46,6 +46,14 @@ pipeline {
                 }
             }
         }
+	 
+	 stage('Smoke Tests') {
+            steps {
+                dir('application') {
+                    sh 'npm run test:smoke'
+                }
+            }
+        }
 
         stage('Build Verification') {
             steps {
